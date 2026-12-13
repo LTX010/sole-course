@@ -1,0 +1,17 @@
+[sudo: authenticate] Password: 
+== artifacts
+./bin/llvm-bolt: OK
+./bin/llvm-objcopy: OK
+./lib/libgcc_s.so.1: OK
+./lib/liblzma.so.5: OK
+./lib/libstdc++.so.6: OK
+./lib/libz.so.1: OK
+./lib/libzstd.so.1: OK
+./workloads/objdump.fdata: OK
+./workloads/objdump.reloc: OK
+./workloads/zstd.fdata: OK
+./workloads/zstd.orig: OK
+== option surface
+PASS auto enum value present
+PASS icp-auto-min-density present
+== result: OK (mode=structure)

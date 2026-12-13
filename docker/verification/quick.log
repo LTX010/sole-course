@@ -1,0 +1,22 @@
+== artifacts
+./bin/llvm-bolt: OK
+./bin/llvm-objcopy: OK
+./lib/libgcc_s.so.1: OK
+./lib/liblzma.so.5: OK
+./lib/libstdc++.so.6: OK
+./lib/libz.so.1: OK
+./lib/libzstd.so.1: OK
+./workloads/objdump.fdata: OK
+./workloads/objdump.reloc: OK
+./workloads/zstd.fdata: OK
+./workloads/zstd.orig: OK
+== option surface
+PASS auto enum value present
+PASS icp-auto-min-density present
+== low density: zstd (auto must equal none)
+  none=27382af4bd4b837586e781dfa703f7220ecc1406a3a8b3532bf344c6c811cab8 auto=27382af4bd4b837586e781dfa703f7220ecc1406a3a8b3532bf344c6c811cab8 all=461a461d766445dbc92973e122f047fd27ffcbec500cb3ea3a12ccc61d15cbb5
+  BOLT-INFO: ICP auto: 2589 dynamic indirect calls over 3444269494 dynamic instructions (0.000%), threshold 0.050%: skipped
+PASS zstd auto == none (byte identical)
+PASS zstd all differs (the gate is what skips)
+PASS zstd gate logged skipped
+== result: OK (mode=quick)

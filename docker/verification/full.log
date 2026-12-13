@@ -1,0 +1,28 @@
+== artifacts
+./bin/llvm-bolt: OK
+./bin/llvm-objcopy: OK
+./lib/libgcc_s.so.1: OK
+./lib/liblzma.so.5: OK
+./lib/libstdc++.so.6: OK
+./lib/libz.so.1: OK
+./lib/libzstd.so.1: OK
+./workloads/objdump.fdata: OK
+./workloads/objdump.reloc: OK
+./workloads/zstd.fdata: OK
+./workloads/zstd.orig: OK
+== option surface
+PASS auto enum value present
+PASS icp-auto-min-density present
+== low density: zstd (auto must equal none)
+  none=27382af4bd4b837586e781dfa703f7220ecc1406a3a8b3532bf344c6c811cab8 auto=27382af4bd4b837586e781dfa703f7220ecc1406a3a8b3532bf344c6c811cab8 all=461a461d766445dbc92973e122f047fd27ffcbec500cb3ea3a12ccc61d15cbb5
+  BOLT-INFO: ICP auto: 2589 dynamic indirect calls over 3444269494 dynamic instructions (0.000%), threshold 0.050%: skipped
+PASS zstd auto == none (byte identical)
+PASS zstd all differs (the gate is what skips)
+PASS zstd gate logged skipped
+== high density: llvm-objdump (auto must equal all)
+  none=e8111ea36556d5d9a595a65a99fea96509fadb613766cc654b41d9b25dc6ce09 auto=4e92f7f04bdea1f54af969030ea758111d3deb029d7047cc996663aaed687fdf all=4e92f7f04bdea1f54af969030ea758111d3deb029d7047cc996663aaed687fdf
+  BOLT-INFO: ICP auto: 1052603160 dynamic indirect calls over 250236133350 dynamic instructions (0.421%), threshold 0.050%: enabled
+PASS objdump auto == all (byte identical)
+PASS objdump auto != none (gate fired)
+PASS objdump gate logged enabled
+== result: OK (mode=full)

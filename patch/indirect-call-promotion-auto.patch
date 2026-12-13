@@ -1,0 +1,211 @@
+diff --git a/bolt/include/bolt/Core/BinaryFunction.h b/bolt/include/bolt/Core/BinaryFunction.h
+index cbe206ae8846..edd6c498f74a 100644
+--- a/bolt/include/bolt/Core/BinaryFunction.h
++++ b/bolt/include/bolt/Core/BinaryFunction.h
+@@ -78,7 +78,8 @@ enum IndirectCallPromotionType : char {
+   ICP_NONE,        /// Don't perform ICP.
+   ICP_CALLS,       /// Perform ICP on indirect calls.
+   ICP_JUMP_TABLES, /// Perform ICP on jump tables.
+-  ICP_ALL          /// Perform ICP on calls and jump tables.
++  ICP_ALL,         /// Perform ICP on calls and jump tables.
++  ICP_AUTO         /// Perform ICP when the profile is dense enough.
+ };
+ 
+ /// Hash functions supported for BF/BB hashing.
+diff --git a/bolt/lib/Core/BinaryFunctionProfile.cpp b/bolt/lib/Core/BinaryFunctionProfile.cpp
+index bbc0713d308c..b7ffe45e6d3d 100644
+--- a/bolt/lib/Core/BinaryFunctionProfile.cpp
++++ b/bolt/lib/Core/BinaryFunctionProfile.cpp
+@@ -35,7 +35,10 @@ cl::opt<IndirectCallPromotionType> ICP(
+         clEnumValN(ICP_CALLS, "calls", "perform ICP on indirect calls"),
+         clEnumValN(ICP_JUMP_TABLES, "jump-tables",
+                    "perform ICP on jump tables"),
+-        clEnumValN(ICP_ALL, "all", "perform ICP on calls and jump tables")),
++        clEnumValN(ICP_ALL, "all", "perform ICP on calls and jump tables"),
++        clEnumValN(ICP_AUTO, "auto",
++                   "perform ICP on calls and jump tables when the profile "
++                   "shows enough indirect-call activity")),
+     cl::cat(BoltOptCategory));
+ 
+ static cl::alias ICPAlias("icp",
+diff --git a/bolt/lib/Passes/IndirectCallPromotion.cpp b/bolt/lib/Passes/IndirectCallPromotion.cpp
+index 3a86f18075ce..29795b26b4e4 100644
+--- a/bolt/lib/Passes/IndirectCallPromotion.cpp
++++ b/bolt/lib/Passes/IndirectCallPromotion.cpp
+@@ -35,6 +35,13 @@ extern cl::opt<IndirectCallPromotionType> ICP;
+ extern cl::opt<unsigned> Verbosity;
+ extern cl::opt<unsigned> ExecutionCountThreshold;
+ 
++static cl::opt<unsigned> ICPAutoMinDensity(
++    "icp-auto-min-density",
++    cl::desc("minimum number of dynamic indirect calls per 10,000 dynamic "
++             "instructions for -indirect-call-promotion=auto to promote "
++             "(default 5 = 0.05%)"),
++    cl::init(5), cl::cat(BoltOptCategory));
++
+ static cl::opt<unsigned> ICPJTRemainingPercentThreshold(
+     "icp-jt-remaining-percent-threshold",
+     cl::desc("The percentage threshold against remaining unpromoted indirect "
+@@ -1138,10 +1145,64 @@ void IndirectCallPromotion::printCallsiteInfo(
+   });
+ }
+ 
++/// Count the dynamic instructions and dynamic indirect-call executions that
++/// the profile accounts for, and decide whether indirect calls are frequent
++/// enough to make promotion worthwhile.
++static bool hasDenseIndirectCalls(BinaryContext &BC, unsigned MinDensity,
++                                  uint64_t &IndirectCalls,
++                                  uint64_t &DynamicInstructions) {
++  IndirectCalls = 0;
++  DynamicInstructions = 0;
++  for (auto &BFI : BC.getBinaryFunctions()) {
++    BinaryFunction &BF = BFI.second;
++    if (!BF.hasProfile())
++      continue;
++    for (BinaryBasicBlock &BB : BF) {
++      const uint64_t Count = BB.getKnownExecutionCount();
++      if (!Count)
++        continue;
++      DynamicInstructions += Count * BB.getNumNonPseudos();
++      for (MCInst &Inst : BB) {
++        if (!BC.MIB->isCall(Inst) || BC.MIB->getTargetSymbol(Inst))
++          continue;
++        const auto ICSP = BC.MIB->tryGetAnnotationAs<IndirectCallSiteProfile>(
++            Inst, "CallProfile");
++        if (!ICSP) {
++          IndirectCalls += Count;
++          continue;
++        }
++        for (const IndirectCallProfile &CSP : ICSP.get())
++          IndirectCalls += CSP.Count;
++      }
++    }
++  }
++  if (!DynamicInstructions)
++    return false;
++  return IndirectCalls * 10000ULL >=
++         static_cast<uint64_t>(MinDensity) * DynamicInstructions;
++}
++
+ Error IndirectCallPromotion::runOnFunctions(BinaryContext &BC) {
+   if (opts::ICP == ICP_NONE)
+     return Error::success();
+ 
++  if (opts::ICP == ICP_AUTO) {
++    uint64_t IndirectCalls = 0;
++    uint64_t DynamicInstructions = 0;
++    const bool Dense = hasDenseIndirectCalls(BC, opts::ICPAutoMinDensity,
++                                            IndirectCalls, DynamicInstructions);
++    const double Density = DynamicInstructions
++                               ? (100.0 * IndirectCalls) / DynamicInstructions
++                               : 0.0;
++    BC.outs() << "BOLT-INFO: ICP auto: " << IndirectCalls
++              << " dynamic indirect calls over " << DynamicInstructions
++              << " dynamic instructions (" << format("%.3f", Density)
++              << "%), threshold " << format("%.3f", opts::ICPAutoMinDensity / 100.0)
++              << "%: " << (Dense ? "enabled" : "skipped") << '\n';
++    if (!Dense)
++      return Error::success();
++  }
++
+   if (!BC.isX86() && !BC.isAArch64()) {
+     BC.errs() << "BOLT-ERROR: " << getName()
+               << " is supported only on X86 and AArch64\n";
+@@ -1150,7 +1211,8 @@ Error IndirectCallPromotion::runOnFunctions(BinaryContext &BC) {
+ 
+   auto &BFs = BC.getBinaryFunctions();
+ 
+-  const bool OptimizeCalls = (opts::ICP == ICP_CALLS || opts::ICP == ICP_ALL);
++  const bool OptimizeCalls = (opts::ICP == ICP_CALLS ||
++                              opts::ICP == ICP_ALL || opts::ICP == ICP_AUTO);
+   if (BC.isAArch64() && opts::ICP == ICP_JUMP_TABLES) {
+     BC.errs()
+         << "BOLT-ERROR: ICP jump table promotion is disabled on AArch64\n";
+@@ -1158,7 +1220,9 @@ Error IndirectCallPromotion::runOnFunctions(BinaryContext &BC) {
+   }
+ 
+   const bool OptimizeJumpTables =
+-      (opts::ICP == ICP_JUMP_TABLES || opts::ICP == ICP_ALL) && !BC.isAArch64();
++      (opts::ICP == ICP_JUMP_TABLES || opts::ICP == ICP_ALL ||
++       opts::ICP == ICP_AUTO) &&
++      !BC.isAArch64();
+ 
+   std::unique_ptr<RegAnalysis> RA;
+   std::unique_ptr<BinaryFunctionCallGraph> CG;
+diff --git a/bolt/test/X86/icp-auto.s b/bolt/test/X86/icp-auto.s
+new file mode 100644
+index 000000000000..eb9b516d85c0
+--- /dev/null
++++ b/bolt/test/X86/icp-auto.s
+@@ -0,0 +1,71 @@
++## Check that -indirect-call-promotion=auto only promotes when the profile shows
++## enough indirect-call activity, and that -icp-auto-min-density is honoured.
++
++# RUN: llvm-mc -filetype=obj -triple x86_64-unknown-linux-gnu %s -o %t.o
++# RUN: link_fdata %s %t.o %t.fdata
++# RUN: llvm-strip --strip-unneeded %t.o
++# RUN: %clang %cflags %t.o -o %t.exe -Wl,-q -nostdlib -pie
++
++## Default threshold (0.05% of dynamic instructions): the gate passes and ICP runs.
++# RUN: llvm-bolt %t.exe --icp=auto --icp-calls-topn=1 --data %t.fdata \
++# RUN:   -o %t.null --print-icp 2>&1 | FileCheck %s --check-prefix=AUTO
++# AUTO: BOLT-INFO: ICP auto:
++# AUTO-SAME: enabled
++# AUTO: Binary Function "main" after indirect-call-promotion
++# AUTO: callq bar
++# AUTO: End of Function "main"
++
++## A threshold no profile can reach makes the gate skip ICP entirely.
++# RUN: llvm-bolt %t.exe --icp=auto --icp-auto-min-density=20000 \
++# RUN:   --icp-calls-topn=1 --data %t.fdata -o %t.null --print-icp 2>&1 \
++# RUN:   | FileCheck %s --check-prefix=SKIP
++# SKIP: BOLT-INFO: ICP auto:
++# SKIP-SAME: skipped
++# SKIP-NOT: callq bar
++
++## The explicit modes are unaffected by the new gate.
++# RUN: llvm-bolt %t.exe --icp=none --data %t.fdata -o %t.null 2>&1 \
++# RUN:   | FileCheck %s --check-prefix=NONE
++# NONE-NOT: BOLT-INFO: ICP auto:
++
++	.text
++	.globl	bar
++bar:
++	.cfi_startproc
++	imull	$0x64, %edi, %eax
++	addl	$0x2a, %eax
++	retq
++	.cfi_endproc
++.size bar, .-bar
++
++	.globl	foo
++foo:
++	.cfi_startproc
++	leal	0x1(%rdi), %eax
++	retq
++	.cfi_endproc
++.size foo, .-foo
++
++	.globl	main
++main:
++	.cfi_startproc
++	pushq	%rax
++	.cfi_def_cfa_offset 16
++	movslq	%edi, %rax
++	leaq	funcs(%rip), %rcx
++	xorl	%edi, %edi
++LBB00_br:
++	callq	*(%rcx,%rax,8)
++# FDATA: 1 main #LBB00_br# 1 foo 0 0 1
++# FDATA: 1 main #LBB00_br# 1 bar 0 0 2
++	popq	%rcx
++	.cfi_def_cfa_offset 8
++	retq
++	.cfi_endproc
++.size main, .-main
++
++	.data
++	.globl	funcs
++funcs:
++	.quad	foo
++	.quad	bar

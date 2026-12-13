@@ -1,0 +1,31 @@
+ninja: Entering directory `builds/alignment-budget'
+[1/18] Performing build step for 'bolt_rt'
+ninja: no work to do.
+[2/18] No install step for 'bolt_rt'
+[3/18] Completed 'bolt_rt'
+[4/18] Building CXX object tools/bolt/unittests/Core/CMakeFiles/CoreTests.dir/BinaryContext.cpp.o
+[5/18] Building CXX object tools/bolt/unittests/Core/CMakeFiles/CoreTests.dir/DynoStats.cpp.o
+[6/18] Building CXX object tools/bolt/unittests/Profile/CMakeFiles/ProfileTests.dir/DataAggregator.cpp.o
+[7/18] Building CXX object tools/bolt/unittests/Core/CMakeFiles/CoreTests.dir/MemoryMaps.cpp.o
+[8/18] Linking CXX executable bin/llvm-bat-dump
+[9/18] Building CXX object tools/bolt/tools/merge-fdata/CMakeFiles/merge-fdata-for-test.dir/merge-fdata.cpp.o
+[10/18] Linking CXX executable bin/merge-fdata-for-test
+[11/18] Building CXX object tools/bolt/unittests/Core/CMakeFiles/CoreTests.dir/MCPlusBuilder.cpp.o
+[12/18] Linking CXX executable tools/bolt/unittests/Core/CoreTests
+[13/18] Building CXX object tools/bolt/unittests/Profile/CMakeFiles/ProfileTests.dir/PerfScripts.cpp.o
+[14/18] Building CXX object tools/bolt/unittests/Passes/CMakeFiles/PassTests.dir/LivenessAnalysis.cpp.o
+[15/18] Linking CXX executable tools/bolt/unittests/Profile/ProfileTests
+[16/18] Building CXX object tools/bolt/unittests/Passes/CMakeFiles/PassTests.dir/PointerAuthCFIFixup.cpp.o
+[17/18] Linking CXX executable tools/bolt/unittests/Passes/PassTests
+[17/18] Running the BOLT regression tests
+llvm-lit: /home/lx/Projects/bolt-course/worktrees/alignment-budget/llvm/utils/lit/lit/llvm/config.py:578: note: using clang: /home/lx/Projects/bolt-course/build/bin/clang
+llvm-lit: /home/lx/Projects/bolt-course/worktrees/alignment-budget/llvm/utils/lit/lit/llvm/config.py:578: note: using ld.lld: /home/lx/Projects/bolt-course/build/bin/ld.lld
+-- Testing: 773 tests, 6 workers --
+Testing:  0.. 10.. 20.. 30.. 40.. 50.. 60.. 70.. 80.. 90.. 
+
+Testing Time: 7.71s
+
+Total Discovered Tests: 799
+  Unsupported      : 269 (33.67%)
+  Passed           : 529 (66.21%)
+  Expectedly Failed:   1 (0.13%)

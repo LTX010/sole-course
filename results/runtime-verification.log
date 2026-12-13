@@ -1,0 +1,103 @@
+== VM and patch provenance
+x86_64
+04e0e9cc603537fbc16685f872fba17f937f90ff
+PASS patch and bundled llvm-bolt match VM source and binary
+LLVM (http://llvm.org/):
+  LLVM version 24.0.0git
+  Optimized build.
+BOLT revision 04e0e9cc603537fbc16685f872fba17f937f90ff
+
+== bundled native offline check
+== artifacts
+./bin/llvm-bolt: OK
+./bin/llvm-objcopy: OK
+./lib/libgcc_s.so.1: OK
+./lib/liblzma.so.5: OK
+./lib/libstdc++.so.6: OK
+./lib/libz.so.1: OK
+./lib/libzstd.so.1: OK
+./workloads/objdump.fdata: OK
+./workloads/objdump.reloc: OK
+./workloads/zstd.fdata: OK
+./workloads/zstd.orig: OK
+== option surface
+PASS auto enum value present
+PASS icp-auto-min-density present
+== low density: zstd (auto must equal none)
+  none=27382af4bd4b837586e781dfa703f7220ecc1406a3a8b3532bf344c6c811cab8 auto=27382af4bd4b837586e781dfa703f7220ecc1406a3a8b3532bf344c6c811cab8 all=461a461d766445dbc92973e122f047fd27ffcbec500cb3ea3a12ccc61d15cbb5
+  BOLT-INFO: ICP auto: 2589 dynamic indirect calls over 3444269494 dynamic instructions (0.000%), threshold 0.050%: skipped
+PASS zstd auto == none (byte identical)
+PASS zstd all differs (the gate is what skips)
+PASS zstd gate logged skipped
+== high density: llvm-objdump (auto must equal all)
+  none=e8111ea36556d5d9a595a65a99fea96509fadb613766cc654b41d9b25dc6ce09 auto=4e92f7f04bdea1f54af969030ea758111d3deb029d7047cc996663aaed687fdf all=4e92f7f04bdea1f54af969030ea758111d3deb029d7047cc996663aaed687fdf
+  BOLT-INFO: ICP auto: 1052603160 dynamic indirect calls over 250236133350 dynamic instructions (0.421%), threshold 0.050%: enabled
+PASS objdump auto == all (byte identical)
+PASS objdump auto != none (gate fired)
+PASS objdump gate logged enabled
+== result: OK (mode=full)
+
+== objdump-self
+  none stdout=b352242b1720c7d028fff67da3a9bbc68b82c1a8c4537c699ea22b8ef5db5ba0
+  auto stdout=b352242b1720c7d028fff67da3a9bbc68b82c1a8c4537c699ea22b8ef5db5ba0
+  all stdout=b352242b1720c7d028fff67da3a9bbc68b82c1a8c4537c699ea22b8ef5db5ba0
+BOLT-INFO: ICP auto: 300520414 dynamic indirect calls over 71478636006 dynamic instructions (0.420%), threshold 0.050%: enabled
+b4fc62a07af2ba22e709286cf2e94aee55aa3fefd46dba4109e947c90e3933b5  objdump-self.none.text
+8c559a6b9764dc7cbb5eab7c872942ef228487371534152d65c970f8d242531e  objdump-self.auto.text
+8c559a6b9764dc7cbb5eab7c872942ef228487371534152d65c970f8d242531e  objdump-self.all.text
+PASS auto and all .text match; stdout hashes match for tested modes
+INFO auto and all complete ELF files differ
+
+== objdump-llc
+  none stdout=41a8d6953bd8950f65c9f27917de9fe86c9818e167e77574857cf93fda719501
+  auto stdout=41a8d6953bd8950f65c9f27917de9fe86c9818e167e77574857cf93fda719501
+  all stdout=41a8d6953bd8950f65c9f27917de9fe86c9818e167e77574857cf93fda719501
+BOLT-INFO: ICP auto: 1052603160 dynamic indirect calls over 250236133350 dynamic instructions (0.421%), threshold 0.050%: enabled
+05581af4ce8838df829dba2ff7cd365b8dda9062acdb012efd08a7159b753ded  objdump-llc.none.text
+89cf37f748362d9f04238ba26ca9ead9e332e0013368b055cbdfba864c145d6d  objdump-llc.auto.text
+89cf37f748362d9f04238ba26ca9ead9e332e0013368b055cbdfba864c145d6d  objdump-llc.all.text
+PASS auto and all .text match; stdout hashes match for tested modes
+INFO auto and all complete ELF files differ
+
+== sqlite
+  none stdout=7c777e9bf8f7740555e50da8db0bf75bd7ceb078a895c9d428682d45a21711dd
+  auto stdout=7c777e9bf8f7740555e50da8db0bf75bd7ceb078a895c9d428682d45a21711dd
+BOLT-INFO: ICP auto: 3221325 dynamic indirect calls over 14069389390 dynamic instructions (0.023%), threshold 0.050%: skipped
+00c43963f249a7439c45fa09e149a5bb366e1eb2646aec1740d5b81956557a2f  sqlite.none.text
+00c43963f249a7439c45fa09e149a5bb366e1eb2646aec1740d5b81956557a2f  sqlite.auto.text
+PASS auto and none .text match; stdout hashes match for tested modes
+INFO auto and none complete ELF files differ
+
+== zstd
+  none stdout=1da1e19d5398935e0378ff73288dddd32ed77fd7c049850935a7340e8ef0a413
+  auto stdout=1da1e19d5398935e0378ff73288dddd32ed77fd7c049850935a7340e8ef0a413
+BOLT-INFO: ICP auto: 2589 dynamic indirect calls over 3444269494 dynamic instructions (0.000%), threshold 0.050%: skipped
+053458b6a2af2fbee21fd722b6fb04c8deb1b38902f282dbf5a1dcb5cec03b54  zstd.none.text
+053458b6a2af2fbee21fd722b6fb04c8deb1b38902f282dbf5a1dcb5cec03b54  zstd.auto.text
+PASS auto and none .text match; stdout hashes match for tested modes
+INFO auto and none complete ELF files differ
+
+== allocated ELF sections and program headers
+PASS objdump-self auto/all: entry point, program headers and allocated sections match
+PASS objdump-llc auto/all: entry point, program headers and allocated sections match
+PASS sqlite auto/none: entry point, program headers and allocated sections match
+PASS zstd auto/none: entry point, program headers and allocated sections match
+
+== Linux source-build targets
+llc
+llvm-bolt
+llvm-objcopy
+llvm-objdump
+llvm-readelf
+merge-fdata
+lib/libbolt_rt_instr.a
+check-bolt
+llc
+llvm-bolt
+llvm-objcopy
+llvm-objdump
+llvm-readelf
+merge-fdata
+lib/libbolt_rt_instr.a
+
+== result: OK

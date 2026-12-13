@@ -1,0 +1,23 @@
+ninja: Entering directory `build'
+[1/10] Performing build step for 'bolt_rt'
+ninja: no work to do.
+[2/10] No install step for 'bolt_rt'
+[3/10] Completed 'bolt_rt'
+[4/10] Linking CXX executable bin/llvm-bat-dump
+[5/10] Linking CXX executable tools/bolt/unittests/Profile/ProfileTests
+[6/10] Building CXX object tools/bolt/unittests/Core/CMakeFiles/CoreTests.dir/BinaryContext.cpp.o
+[7/10] Linking CXX executable tools/bolt/unittests/Core/CoreTests
+[8/10] Building CXX object tools/bolt/unittests/Passes/CMakeFiles/PassTests.dir/PointerAuthCFIFixup.cpp.o
+[9/10] Linking CXX executable tools/bolt/unittests/Passes/PassTests
+[9/10] Running the BOLT regression tests
+llvm-lit: /home/lx/Projects/bolt-course/llvm-project/llvm/utils/lit/lit/llvm/config.py:572: note: using clang: /home/lx/Projects/bolt-course/build/bin/clang
+llvm-lit: /home/lx/Projects/bolt-course/llvm-project/llvm/utils/lit/lit/llvm/config.py:572: note: using ld.lld: /home/lx/Projects/bolt-course/build/bin/ld.lld
+-- Testing: 752 tests, 2 workers --
+Testing:  0.. 10.. 20.. 30.. 40.. 50.. 60.. 70.. 80.. 90..
+
+Testing Time: 17.17s
+
+Total Discovered Tests: 778
+  Unsupported      : 252 (32.39%)
+  Passed           : 525 (67.48%)
+  Expectedly Failed:   1 (0.13%)
